@@ -151,6 +151,9 @@ async function start({ geography, sections, municipalities, missing }) {
       'fill-color':['get','winnerColor'],
       'fill-opacity':['case',['get','hasVotes'],.96,.35]
     }}, firstRoad);
+    map.addLayer({id:'section-outline',type:'line',source:'sections',paint:{
+      'line-color':'#fff','line-width':.5,'line-opacity':.3
+    }}, firstLabel);
     map.addLayer({id:'hovered-section',type:'line',source:'sections',filter:sectionFilter(null),paint:{'line-color':'#344b5c','line-width':1.4}}, firstLabel);
     canvas.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse' || event.buttons || map.isMoving()) return;
