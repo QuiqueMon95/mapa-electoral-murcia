@@ -98,6 +98,7 @@ async function start({ geography, sections, municipalities, missing }) {
   if (!token?.startsWith('pk.')) throw new Error('Falta el token público de Mapbox en el HTML.');
   const [sdk, style] = await Promise.all([loadMapbox(), baseStyle(token)]);
   const bounds = new sdk.LngLatBounds();
+  const sectionBounds = new Map();
   const searchAreas = [];
   for (const feature of geography.features) {
     const { properties, geometry } = feature;
@@ -105,17 +106,20 @@ async function start({ geography, sections, municipalities, missing }) {
     properties.hasVotes = Boolean(winner);
     properties.winnerColor = winner ? winnerTone(winner[0],winner[3]) : '#d1d9dd';
     const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+    const featureBounds = new sdk.LngLatBounds();
     for (const [outline, ...holes] of polygons) {
       const box = new sdk.LngLatBounds();
       for (const point of outline) box.extend(point);
-      bounds.extend(box);
+      featureBounds.extend(box);
       searchAreas.push({box, outline, holes});
     }
+    bounds.extend(featureBounds);
+    sectionBounds.set(properties.code,featureBounds);
   }
   const padding = 22;
   const map = new sdk.Map({
     container:$('map'), accessToken:token, style, bounds, fitBoundsOptions:{padding},
-    maxZoom:18, minZoom:5, maxPitch:0, dragRotate:false, scrollZoom:false
+    maxZoom:18, minZoom:5, maxPitch:0, dragRotate:false, scrollZoom:true
   });
   map.touchZoomRotate.disableRotation();
   map.addControl(new sdk.NavigationControl({showCompass:false}), 'top-left');
@@ -147,7 +151,6 @@ async function start({ geography, sections, municipalities, missing }) {
       'fill-color':['get','winnerColor'],
       'fill-opacity':['case',['get','hasVotes'],.96,.35]
     }}, firstRoad);
-    map.addLayer({id:'section-outline',type:'line',source:'sections',paint:{'line-color':'#fff','line-width':.9,'line-opacity':.78}}, firstLabel);
     map.addLayer({id:'hovered-section',type:'line',source:'sections',filter:sectionFilter(null),paint:{'line-color':'#344b5c','line-width':1.4}}, firstLabel);
     canvas.addEventListener('pointermove', event => {
       if (event.pointerType !== 'mouse' || event.buttons || map.isMoving()) return;
@@ -159,16 +162,23 @@ async function start({ geography, sections, municipalities, missing }) {
     });
     canvas.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') clear(); });
     canvas.addEventListener('pointerdown', event => { pointerType = event.pointerType; });
-    canvas.addEventListener('pointercancel', clear);
+    canvas.addEventListener('pointercancel', event => { if (event.pointerType === 'mouse') clear(); });
     map.on('click', event => {
       if (pointerType !== 'touch' && pointerType !== 'pen') return;
       const code = hitSection(event.point);
-      if (code && code !== activeCode) show(code,'touch');
-      else clear();
+      if (!code) { clear(); return; }
+      show(code,'touch');
+      focusSection(code);
     });
-    map.on('movestart', clear);
-    document.addEventListener('pointerdown', event => { if (!canvas.contains(event.target)) clear(); });
+    map.on('movestart', () => { if (card.dataset.mode !== 'touch') clear(); });
+    document.addEventListener('pointerdown', event => {
+      if (!$('map').contains(event.target) && !card.contains(event.target)) clear();
+    });
     document.addEventListener('keydown', event => { if (event.key === 'Escape') clear(); });
+    $('closeResults').addEventListener('click', () => {
+      clear();
+      canvas.focus({preventScroll:true});
+    });
     bindAddressSearch(map, token, bounds, searchAreas);
     $('status').hidden = true;
   });
@@ -186,6 +196,19 @@ async function start({ geography, sections, municipalities, missing }) {
     map.setFilter('hovered-section', sectionFilter(null));
   }
 
+  function focusSection(code) {
+    const mapRect = canvas.getBoundingClientRect();
+    const visibleHeight = card.getBoundingClientRect().top - mapRect.top;
+    const controlsHeight = $('mapSearch').getBoundingClientRect().bottom - mapRect.top;
+    const top = Math.min(Math.floor(visibleHeight * .42), Math.max(16, Math.ceil(controlsHeight + 10)));
+    const gap = Math.max(8, Math.round((visibleHeight - top) * .13));
+    const side = Math.round(mapRect.width * .15);
+    map.fitBounds(sectionBounds.get(code), {
+      padding:{top:top + gap,right:side,bottom:Math.ceil(mapRect.height - visibleHeight + gap),left:side},
+      maxZoom:15.5, duration:500, retainPadding:false
+    });
+  }
+
   function show(code, mode, point) {
     if (code !== activeCode) {
       activeCode = code;
@@ -193,6 +216,7 @@ async function start({ geography, sections, municipalities, missing }) {
       $('municipality').textContent = municipalities[code.slice(0,5)].name;
       $('section').textContent = 'Distrito ' + code.slice(5,7) + ', sección ' + code.slice(7);
       render(sections[code]);
+      $('figures').scrollTop = 0;
     }
     card.dataset.mode = mode;
     card.hidden = false;

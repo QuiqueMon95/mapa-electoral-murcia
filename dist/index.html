@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="mapbox-public-token" content="pk.eyJ1IjoicXVpcXVlbW9uIiwiYSI6ImNteDRzdmNkbzA0aWsyenNjYWIyMGJjM3kifQ.Crn1aZVwC6C81dFPMwJdQA">
   <title>Mapa electoral de la Región de Murcia | 29-N</title>
-  <link rel="stylesheet" href="mapa.css?v=78ba6a58ca">
+  <link rel="stylesheet" href="mapa.css?v=80f73e4287">
 </head>
 <body>
   <main aria-label="Mapa electoral de la Región de Murcia">
@@ -21,14 +21,17 @@
         <ul id="addressResults" aria-label="Resultados de la búsqueda" hidden></ul>
       </div>
       <aside id="results" class="detail" aria-labelledby="municipality section" hidden>
-        <header><strong id="municipality"></strong><span id="section"></span></header>
+        <header>
+          <strong id="municipality"></strong><span id="section"></span>
+          <button type="button" id="closeResults" aria-label="Cerrar ficha de la sección">×</button>
+        </header>
         <div id="figures"></div>
       </aside>
       <p id="status" role="status">Cargando Mapbox…</p>
     </div>
     <footer>Congreso · Voto ganador por sección · <a href="https://www.rtve.es/noticias/20261130/resultados-elecciones-2026-mapa-calle/17321482.shtml" target="_blank" rel="noopener">RTVE 2026</a> · <a href="https://portalelectoral.com/datos-abiertos.html" target="_blank" rel="noopener">Portal Electoral 2023</a> · <a href="https://www.ine.es/dyngs/DAB/es/index.htm?cid=1389" target="_blank" rel="noopener">INE</a><span id="coverage"></span><span id="baseStatus" role="status"></span></footer>
   </main>
-  <script defer src="datos.js?v=78ba6a58ca"></script>
-  <script defer src="mapa.js?v=78ba6a58ca"></script>
+  <script defer src="datos.js?v=80f73e4287"></script>
+  <script defer src="mapa.js?v=80f73e4287"></script>
 </body>
 </html>
