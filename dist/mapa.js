@@ -93,7 +93,7 @@ async function baseStyle(token) {
   }
 }
 
-async function start({ geography, sections, municipalities, missing }) {
+async function start({ geography, sections, municipalities }) {
   const token = document.querySelector('meta[name="mapbox-public-token"]')?.content;
   if (!token?.startsWith('pk.')) throw new Error('Falta el token público de Mapbox en el HTML.');
   const [sdk, style] = await Promise.all([loadMapbox(), baseStyle(token)]);
@@ -185,7 +185,6 @@ async function start({ geography, sections, municipalities, missing }) {
     bindAddressSearch(map, token, bounds, searchAreas);
     $('status').hidden = true;
   });
-  if (missing.length) $('coverage').textContent = ' · ' + missing.length + ' secciones con resultados sin contorno';
 
   function hitSection(point) {
     const code = map.queryRenderedFeatures(point,{layers:['section-fill']})[0]?.properties.code;
